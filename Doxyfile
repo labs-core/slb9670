@@ -1,0 +1,14 @@
+PROJECT_NAME           = "SLB9670"
+PROJECT_NUMBER         = "0.1.0"
+PROJECT_BRIEF          = "Bare-metal C11 SPI driver for Infineon OPTIGA TPM SLB 9670"
+OUTPUT_DIRECTORY       = .docs
+INPUT                  = include source README.md
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+WARN_IF_UNDOCUMENTED   = YES
+QUIET                  = YES
