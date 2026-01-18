@@ -20,6 +20,7 @@
 #define SLB9670_H_
 
 #include "define.h"
+#include "slb9670/pcr.h"
 #include "slb9670/registers.h"
 #include "slb9670/set.h"
 #include "slb9670/spi.h"
