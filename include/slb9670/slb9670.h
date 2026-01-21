@@ -21,6 +21,7 @@
 
 #include "define.h"
 #include "slb9670/crypto.h"
+#include "slb9670/nv.h"
 #include "slb9670/pcr.h"
 #include "slb9670/registers.h"
 #include "slb9670/set.h"
