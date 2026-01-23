@@ -21,6 +21,7 @@
 
 #include "define.h"
 #include "slb9670/crypto.h"
+#include "slb9670/hierarchy.h"
 #include "slb9670/nv.h"
 #include "slb9670/pcr.h"
 #include "slb9670/registers.h"
