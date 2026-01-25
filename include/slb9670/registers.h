@@ -38,7 +38,7 @@
  * @brief Compute 24-bit SPI PTP register address for a given locality and offset.
  */
 #define SLB9670_REG_ADDR(locality, offset) \
-    ((uint32_t) (SLB9670_SPI_BASE_ADDR | (((uint32_t) (locality) & 0x07UL) << 12U) | ((uint32_t) (offset) & 0x0FFFUL)))
+        ((uint32_t) (SLB9670_SPI_BASE_ADDR | (((uint32_t) (locality) & 0x07UL) << 12U) | ((uint32_t) (offset) & 0x0FFFUL)))
 /** @} */
 
 /**

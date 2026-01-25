@@ -266,12 +266,12 @@
  */
 typedef struct
 {
-    uint32_t       session_handle; /**< @c SLB9670_RS_PW or active session handle. */
+    uint32_t session_handle;       /**< @c SLB9670_RS_PW or active session handle. */
     const uint8_t *nonce;          /**< Optional caller nonce (NULL if empty). */
-    uint16_t       nonce_size;     /**< Length of @p nonce in bytes. */
-    uint8_t        session_attrs;  /**< @c TPMA_SESSION flags. */
+    uint16_t nonce_size;           /**< Length of @p nonce in bytes. */
+    uint8_t session_attrs;         /**< @c TPMA_SESSION flags. */
     const uint8_t *hmac;           /**< Password or HMAC value (NULL if empty). */
-    uint16_t       hmac_size;      /**< Length of @p hmac in bytes. */
+    uint16_t hmac_size;            /**< Length of @p hmac in bytes. */
 } slb9670_auth_t;
 
 /**
@@ -280,7 +280,7 @@ typedef struct
 typedef struct
 {
     uint16_t size;
-    uint8_t  data[SLB9670_MAX_DIGEST_SIZE];
+    uint8_t data[SLB9670_MAX_DIGEST_SIZE];
 } slb9670_digest_t;
 
 /**
@@ -288,8 +288,8 @@ typedef struct
  */
 typedef struct
 {
-    uint16_t         tag;
-    uint32_t         hierarchy;
+    uint16_t tag;
+    uint32_t hierarchy;
     slb9670_digest_t digest;
 } slb9670_ticket_t;
 
@@ -302,7 +302,7 @@ typedef struct
     uint64_t clock;
     uint32_t reset_count;
     uint32_t restart_count;
-    uint8_t  safe;
+    uint8_t safe;
 } slb9670_clock_info_t;
 
 #endif /* SLB9670_TPM2_TYPES_H_ */

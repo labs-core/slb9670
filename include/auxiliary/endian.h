@@ -27,7 +27,8 @@
  * @param[out] buffer Destination byte array of at least 2 bytes.
  * @param[in]  value  16-bit value to serialize.
  */
-static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be16(uint8_t *buffer, uint16_t value)
+static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be16(uint8_t *buffer,
+                                                              uint16_t value)
 {
     buffer[0U] = (uint8_t) ((value >> 8U) & 0xFFU);
     buffer[1U] = (uint8_t) (value & 0xFFU);
@@ -38,7 +39,8 @@ static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be16(uint8_t *buffer, u
  * @param[out] buffer Destination byte array of at least 4 bytes.
  * @param[in]  value  32-bit value to serialize.
  */
-static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be32(uint8_t *buffer, uint32_t value)
+static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be32(uint8_t *buffer,
+                                                              uint32_t value)
 {
     buffer[0U] = (uint8_t) ((value >> 24U) & 0xFFU);
     buffer[1U] = (uint8_t) ((value >> 16U) & 0xFFU);
@@ -51,7 +53,8 @@ static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be32(uint8_t *buffer, u
  * @param[out] buffer Destination byte array of at least 8 bytes.
  * @param[in]  value  64-bit value to serialize.
  */
-static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be64(uint8_t *buffer, uint64_t value)
+static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_be64(uint8_t *buffer,
+                                                              uint64_t value)
 {
     buffer[0U] = (uint8_t) ((value >> 56U) & 0xFFU);
     buffer[1U] = (uint8_t) ((value >> 48U) & 0xFFU);
@@ -81,10 +84,10 @@ static SLB9670_ATTR_INLINE uint16_t SLB9670_AUX_ENDIAN_load_be16(const uint8_t *
  */
 static SLB9670_ATTR_INLINE uint32_t SLB9670_AUX_ENDIAN_load_be32(const uint8_t *buffer)
 {
-    return (((uint32_t) buffer[0U] << 24U) |
-            ((uint32_t) buffer[1U] << 16U) |
-            ((uint32_t) buffer[2U] << 8U)  |
-            ((uint32_t) buffer[3U]));
+    return ((uint32_t) buffer[0U] << 24U) |
+           ((uint32_t) buffer[1U] << 16U) |
+           ((uint32_t) buffer[2U] << 8U)  |
+           ((uint32_t) buffer[3U]);
 }
 
 /**
@@ -94,14 +97,14 @@ static SLB9670_ATTR_INLINE uint32_t SLB9670_AUX_ENDIAN_load_be32(const uint8_t *
  */
 static SLB9670_ATTR_INLINE uint64_t SLB9670_AUX_ENDIAN_load_be64(const uint8_t *buffer)
 {
-    return (((uint64_t) buffer[0U] << 56U) |
-            ((uint64_t) buffer[1U] << 48U) |
-            ((uint64_t) buffer[2U] << 40U) |
-            ((uint64_t) buffer[3U] << 32U) |
-            ((uint64_t) buffer[4U] << 24U) |
-            ((uint64_t) buffer[5U] << 16U) |
-            ((uint64_t) buffer[6U] << 8U)  |
-            ((uint64_t) buffer[7U]));
+    return ((uint64_t) buffer[0U] << 56U) |
+           ((uint64_t) buffer[1U] << 48U) |
+           ((uint64_t) buffer[2U] << 40U) |
+           ((uint64_t) buffer[3U] << 32U) |
+           ((uint64_t) buffer[4U] << 24U) |
+           ((uint64_t) buffer[5U] << 16U) |
+           ((uint64_t) buffer[6U] << 8U)  |
+           ((uint64_t) buffer[7U]);
 }
 
 /**
@@ -110,7 +113,8 @@ static SLB9670_ATTR_INLINE uint64_t SLB9670_AUX_ENDIAN_load_be64(const uint8_t *
  * @param[out] buffer Destination byte array of at least 4 bytes.
  * @param[in]  value  32-bit register value to serialize.
  */
-static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_le32(uint8_t *buffer, uint32_t value)
+static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_le32(uint8_t *buffer,
+                                                              uint32_t value)
 {
     buffer[0U] = (uint8_t) (value & 0xFFU);
     buffer[1U] = (uint8_t) ((value >> 8U) & 0xFFU);
@@ -126,10 +130,10 @@ static SLB9670_ATTR_INLINE void SLB9670_AUX_ENDIAN_store_le32(uint8_t *buffer, u
  */
 static SLB9670_ATTR_INLINE uint32_t SLB9670_AUX_ENDIAN_load_le32(const uint8_t *buffer)
 {
-    return (((uint32_t) buffer[0U])        |
-            ((uint32_t) buffer[1U] << 8U)  |
-            ((uint32_t) buffer[2U] << 16U) |
-            ((uint32_t) buffer[3U] << 24U));
+    return ((uint32_t) buffer[0U])        |
+           ((uint32_t) buffer[1U] << 8U)  |
+           ((uint32_t) buffer[2U] << 16U) |
+           ((uint32_t) buffer[3U] << 24U);
 }
 
 #endif /* SLB9670_AUX_ENDIAN_H_ */

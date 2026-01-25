@@ -32,11 +32,11 @@
  */
 typedef struct
 {
-    uint32_t         nv_index;
-    uint16_t         name_alg;
-    uint32_t         attributes;
+    uint32_t nv_index;
+    uint16_t name_alg;
+    uint32_t attributes;
     slb9670_digest_t auth_policy;
-    uint16_t         data_size;
+    uint16_t data_size;
 } slb9670_nv_public_t;
 
 /**

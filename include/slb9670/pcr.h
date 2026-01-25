@@ -31,8 +31,8 @@
 typedef struct
 {
     uint16_t hash_alg;
-    uint8_t  size_of_select;
-    uint8_t  pcr_select[SLB9670_PCR_SELECT_MAX];
+    uint8_t size_of_select;
+    uint8_t pcr_select[SLB9670_PCR_SELECT_MAX];
 } slb9670_pcr_selection_t;
 
 /**

@@ -49,13 +49,15 @@ typedef struct
     void (*cs_deassert)(void *user_ctx);
 
     /** @brief Busy-wait or timer delay for at least @p microseconds. */
-    void (*delay_us)(void *user_ctx, uint32_t microseconds);
+    void (*delay_us)(void *user_ctx,
+                     uint32_t microseconds);
 
     /**
      * @brief Optional hardware reset pin control (may be NULL).
      * @param active_low_level 0 to assert RST# (hold in reset), 1 to release RST#.
      */
-    void (*reset_set)(void *user_ctx, uint8_t active_low_level);
+    void (*reset_set)(void *user_ctx,
+                      uint8_t active_low_level);
 } slb9670_spi_ops_t;
 
 /**

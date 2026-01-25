@@ -35,15 +35,15 @@ typedef struct
 {
     slb9670_spi_ops_t ops;
     void             *user_ctx;
-    uint32_t          did_vid;
-    uint32_t          intf_capability;
-    uint32_t          interface_id;
-    uint32_t          last_tpm_rc;
-    uint8_t           locality;
-    uint8_t           revision_id;
-    uint8_t           initialized;
-    uint8_t           reserved;
-    uint8_t           cmd_buf[SLB9670_CMD_BUF_SIZE_DEF];
+    uint32_t did_vid;
+    uint32_t intf_capability;
+    uint32_t interface_id;
+    uint32_t last_tpm_rc;
+    uint8_t locality;
+    uint8_t revision_id;
+    uint8_t initialized;
+    uint8_t reserved;
+    uint8_t cmd_buf[SLB9670_CMD_BUF_SIZE_DEF];
 } slb9670_context_t;
 
 /**

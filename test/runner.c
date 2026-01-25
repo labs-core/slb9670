@@ -127,7 +127,7 @@ static void test_pcr_and_crypto(slb9670_context_t *ctx)
     uint32_t cnt = 0U;
     uint32_t seq_h = 0U;
     uint8_t alloc_ok = 0U;
-    uint8_t msg[16U] = "SLB9670_TEST_MSG";
+    uint8_t msg[17U] = "SLB9670_TEST_MSG";
     uint8_t out[64U];
     uint8_t iv[16U];
     uint16_t out_len = 0U;
