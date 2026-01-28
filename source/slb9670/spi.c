@@ -6,6 +6,10 @@
  *            with zero heap allocation and explicit little-endian register
  *            deserialization.
  *
+ * @optimization [OPT-S_3] Unified chunked read/write engine eliminates duplicate
+ *               SPI loop bodies, caches the 24-bit PTP address header across
+ *               64-byte bursts, and hoists HAL function pointers out of loops.
+ *
  * @see       TCG PC Client PTP Specification v1.05 Section 6.4.6
  *
  * @copyright (C) Core Labs
@@ -25,95 +29,94 @@
 
 /**
  * @internal
- * @brief      Execute a single bounded (1..64 byte) SPI PTP frame transfer.
- * @details    Asserts CS#, sends the 4-byte PTP header while inspecting MISO
- *             bit 0 on byte 3 for wait-state insertion, polls wait-state bytes
- *             until the SLB 9670 signals ready, transfers the payload, and
- *             deasserts CS# unconditionally before returning.
- *
- * @param[in]  ops      Platform SPI callback table.
- * @param[in]  user_ctx Opaque platform context.
- * @param[in]  is_read  Non-zero for read transaction, 0 for write.
- * @param[in]  address  24-bit SPI PTP register address.
- * @param[in]  tx_data  Write payload (non-NULL iff @p is_read == 0).
- * @param[out] rx_data  Read payload (non-NULL iff @p is_read != 0).
- * @param[in]  length   Payload length in bytes (1..64).
- * @return     @c SLB9670_OK on success, or an error status code.
+ * @brief        Shared chunked SPI PTP read/write engine.
+ * @optimization [OPT-S_3] Pre-populates header bytes [1..3] once before the
+ *               burst loop and hoists HAL callbacks to avoid repeated pointer
+ *               loads across multi-chunk FIFO transfers.
  */
-static slb9670_status_t SLB9670_SPI_transfer_chunk(const slb9670_spi_ops_t *ops,
-                                                   void *user_ctx,
-                                                   const uint8_t is_read,
-                                                   const uint32_t address,
-                                                   const uint8_t *tx_data,
-                                                   uint8_t *rx_data,
-                                                   const uint32_t length)
+static SLB9670_ATTR_NOINLINE slb9670_status_t SLB9670_SPI_rw_loop(const slb9670_spi_ops_t *ops,
+                                                                  void *user_ctx,
+                                                                  const uint8_t rw_flag,
+                                                                  const uint32_t address,
+                                                                  const uint8_t *tx_data,
+                                                                  uint8_t *rx_data,
+                                                                  const uint32_t length)
 {
     uint8_t tx_hdr[SLB9670_SPI_HEADER_SIZE];
     uint8_t rx_hdr[SLB9670_SPI_HEADER_SIZE];
-    uint8_t wait_tx = 0x00U;
+    const uint8_t wait_tx = 0x00U;
     uint8_t wait_rx = 0x00U;
-    uint32_t wait_count;
-    int32_t io_rc;
+    register uint32_t rem = length;
+    register uint32_t chunk;
+    register uint32_t wait_count;
+    int32_t(*const xfer)(void *, const uint8_t *, uint8_t *, uint32_t) = ops->transfer;
+    void(*const cs_lo)(void *) = ops->cs_assert;
+    void(*const cs_hi)(void *) = ops->cs_deassert;
     slb9670_status_t status = SLB9670_OK;
 
-    tx_hdr[0U] = (uint8_t) (((is_read != 0U) ? SLB9670_SPI_READ_BIT : SLB9670_SPI_WRITE_BIT) |
-                            ((length - 1U) & 0x3FU));
-    tx_hdr[1U] = (uint8_t) ((address >> 16U) & 0xFFU);
-    tx_hdr[2U] = (uint8_t) ((address >> 8U) & 0xFFU);
-    tx_hdr[3U] = (uint8_t) (address & 0xFFU);
+    /* Address bytes [1..3] are invariant across all 64-byte chunks of a FIFO burst. */
+    SLB9670_AUX_ENDIAN_store_be24(&tx_hdr[1U], address);
 
-    ops->cs_assert(user_ctx);
-
-    io_rc = ops->transfer(user_ctx, tx_hdr, rx_hdr, SLB9670_SPI_HEADER_SIZE);
-    if (io_rc != 0)
+    while (rem > 0U)
     {
-        status = SLB9670_ERR_SPI_IO;
-    }
+        chunk = (rem > SLB9670_SPI_MAX_XFER_SIZE) ? SLB9670_SPI_MAX_XFER_SIZE : rem;
+        tx_hdr[0U] = (uint8_t) (rw_flag | ((chunk - 1U) & 0x3FU));
 
-    /**
-     * @internal
-     * @ref   TCG PC Client PTP v1.05 Section 6.4.6 Figure 19
-     * @brief Poll wait-state bytes until MISO bit 0 transitions to 1.
-     */
-    if ((status == SLB9670_OK) && ((rx_hdr[3U] & SLB9670_SPI_WAIT_READY_BIT) == 0U))
-    {
-        status = SLB9670_ERR_SPI_WAIT;
-        for (wait_count = 0U; wait_count < SLB9670_SPI_MAX_WAIT_STATES_DEF; ++wait_count)
-        {
-            io_rc = ops->transfer(user_ctx, &wait_tx, &wait_rx, 1U);
-            if (io_rc != 0)
-            {
-                status = SLB9670_ERR_SPI_IO;
-                break;
-            }
-            if ((wait_rx & SLB9670_SPI_WAIT_READY_BIT) != 0U)
-            {
-                status = SLB9670_OK;
-                break;
-            }
-        }
-    }
+        cs_lo(user_ctx);
 
-    if (status == SLB9670_OK)
-    {
-        if (is_read != 0U)
-        {
-            io_rc = ops->transfer(user_ctx, NULL, rx_data, length);
-        }
-        else
-        {
-            io_rc = ops->transfer(user_ctx, tx_data, NULL, length);
-        }
-
-        if (io_rc != 0)
+        if (xfer(user_ctx, tx_hdr, rx_hdr, SLB9670_SPI_HEADER_SIZE) != 0)
         {
             status = SLB9670_ERR_SPI_IO;
         }
+        else if ((rx_hdr[3U] & SLB9670_SPI_WAIT_READY_BIT) == 0U)
+        {
+            status = SLB9670_ERR_SPI_WAIT;
+            for (wait_count = 0U; wait_count < SLB9670_SPI_MAX_WAIT_STATES_DEF; ++wait_count)
+            {
+                if (xfer(user_ctx, &wait_tx, &wait_rx, 1U) != 0)
+                {
+                    status = SLB9670_ERR_SPI_IO;
+                    break;
+                }
+                if ((wait_rx & SLB9670_SPI_WAIT_READY_BIT) != 0U)
+                {
+                    status = SLB9670_OK;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            /* Wait state not asserted; ready immediately. */
+        }
+
+        if (status == SLB9670_OK)
+        {
+            if (xfer(user_ctx, tx_data, rx_data, chunk) != 0)
+            {
+                status = SLB9670_ERR_SPI_IO;
+            }
+        }
+
+        cs_hi(user_ctx);
+
+        if (status != SLB9670_OK)
+        {
+            return status;
+        }
+
+        if (tx_data != NULL)
+        {
+            tx_data += chunk;
+        }
+        if (rx_data != NULL)
+        {
+            rx_data += chunk;
+        }
+        rem -= chunk;
     }
 
-    ops->cs_deassert(user_ctx);
-
-    return status;
+    return SLB9670_OK;
 }
 
 slb9670_status_t SLB9670_SPI_read_bytes(const slb9670_spi_ops_t *ops,
@@ -122,10 +125,6 @@ slb9670_status_t SLB9670_SPI_read_bytes(const slb9670_spi_ops_t *ops,
                                         uint8_t *data,
                                         const uint32_t length)
 {
-    uint32_t offset = 0U;
-    uint32_t chunk;
-    slb9670_status_t status;
-
     if ((ops == NULL) || (data == NULL) ||
         (ops->transfer == NULL) || (ops->cs_assert == NULL) || (ops->cs_deassert == NULL))
     {
@@ -137,24 +136,7 @@ slb9670_status_t SLB9670_SPI_read_bytes(const slb9670_spi_ops_t *ops,
         return SLB9670_ERR_INVALID_ARG;
     }
 
-    while (offset < length)
-    {
-        chunk = length - offset;
-        if (chunk > SLB9670_SPI_MAX_XFER_SIZE)
-        {
-            chunk = SLB9670_SPI_MAX_XFER_SIZE;
-        }
-
-        status = SLB9670_SPI_transfer_chunk(ops, user_ctx, 1U, address, NULL, &data[offset], chunk);
-        if (status != SLB9670_OK)
-        {
-            return status;
-        }
-
-        offset += chunk;
-    }
-
-    return SLB9670_OK;
+    return SLB9670_SPI_rw_loop(ops, user_ctx, SLB9670_SPI_READ_BIT, address, NULL, data, length);
 }
 
 slb9670_status_t SLB9670_SPI_write_bytes(const slb9670_spi_ops_t *ops,
@@ -163,10 +145,6 @@ slb9670_status_t SLB9670_SPI_write_bytes(const slb9670_spi_ops_t *ops,
                                          const uint8_t *data,
                                          const uint32_t length)
 {
-    uint32_t offset = 0U;
-    uint32_t chunk;
-    slb9670_status_t status;
-
     if ((ops == NULL) || (data == NULL) ||
         (ops->transfer == NULL) || (ops->cs_assert == NULL) || (ops->cs_deassert == NULL))
     {
@@ -178,24 +156,7 @@ slb9670_status_t SLB9670_SPI_write_bytes(const slb9670_spi_ops_t *ops,
         return SLB9670_ERR_INVALID_ARG;
     }
 
-    while (offset < length)
-    {
-        chunk = length - offset;
-        if (chunk > SLB9670_SPI_MAX_XFER_SIZE)
-        {
-            chunk = SLB9670_SPI_MAX_XFER_SIZE;
-        }
-
-        status = SLB9670_SPI_transfer_chunk(ops, user_ctx, 0U, address, &data[offset], NULL, chunk);
-        if (status != SLB9670_OK)
-        {
-            return status;
-        }
-
-        offset += chunk;
-    }
-
-    return SLB9670_OK;
+    return SLB9670_SPI_rw_loop(ops, user_ctx, SLB9670_SPI_WRITE_BIT, address, data, NULL, length);
 }
 
 slb9670_status_t SLB9670_SPI_read_u8(const slb9670_spi_ops_t *ops,
