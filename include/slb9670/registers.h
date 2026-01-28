@@ -35,10 +35,17 @@
 #define SLB9670_LOCALITY_MAX               (4U)
 
 /**
+ * @brief        Precomputed 24-bit SPI PTP base addresses per locality (0..4).
+ * @optimization [OPT-S_0] Direct 20-byte @c .rodata table lookup replaces runtime
+ *               shift/mask arithmetic on every register address computation.
+ */
+extern const uint32_t SLB9670_LOCALITY_BASE[SLB9670_LOCALITY_MAX + 1U];
+
+/**
  * @brief Compute 24-bit SPI PTP register address for a given locality and offset.
  */
 #define SLB9670_REG_ADDR(locality, offset) \
-        ((uint32_t) (SLB9670_SPI_BASE_ADDR | (((uint32_t) (locality) & 0x07UL) << 12U) | ((uint32_t) (offset) & 0x0FFFUL)))
+        ((uint32_t) (SLB9670_LOCALITY_BASE[(uint32_t) (locality)] | ((uint32_t) (offset) & 0x0FFFUL)))
 /** @} */
 
 /**

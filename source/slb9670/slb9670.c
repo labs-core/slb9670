@@ -1,8 +1,10 @@
 /**
  * @file      slb9670.c
- * @brief     SLB 9670 device lifecycle (reset, init, deinit, diagnostics).
- * @details   Implements top-level initialization, hardware reset sequencing,
- *            locality 0 bring-up, DID/VID probing, and secure context teardown.
+ * @brief     SLB 9670 device lifecycle and shared read-only lookup tables.
+ * @details   Defines shared @c .rodata lookup tables (@c SLB9670_LOCALITY_BASE,
+ *            @c SLB9670_DIGEST_SIZE, @c SLB9670_BIT_MASK) and implements
+ *            hardware reset sequencing, locality 0 bring-up, DID/VID probing,
+ *            and secure context teardown.
  *
  * @copyright (C) Core Labs
  *            All rights reserved.
@@ -16,6 +18,37 @@
 #include "slb9670/slb9670.h"
 #include "auxiliary/memory.h"
 #include "define.h"
+
+/**
+ * @brief        Precomputed 24-bit SPI PTP locality base addresses (0..4).
+ * @optimization [OPT-S_0] O(1) array indexing replaces runtime bit shifts.
+ */
+const uint32_t SLB9670_LOCALITY_BASE[SLB9670_LOCALITY_MAX + 1U] = {
+    0x00D40000UL,
+    0x00D41000UL,
+    0x00D42000UL,
+    0x00D43000UL,
+    0x00D44000UL
+};
+
+/**
+ * @brief        Direct @c TPM_ALG_ID -> digest byte length lookup table.
+ * @optimization [OPT-S_0] Replaces switch/function dispatch with 14-byte LUT.
+ */
+const uint8_t SLB9670_DIGEST_SIZE[SLB9670_DIGEST_SIZE_TABLE_LEN] = {
+    [SLB9670_ALG_SHA1] = SLB9670_SHA1_DIGEST_SIZE,
+    [SLB9670_ALG_SHA256] = SLB9670_SHA256_DIGEST_SIZE,
+    [SLB9670_ALG_SHA384] = SLB9670_SHA384_DIGEST_SIZE,
+    [SLB9670_ALG_SHA512] = SLB9670_SHA512_DIGEST_SIZE
+};
+
+/**
+ * @brief        Direct 3-bit index -> single-bit byte mask lookup table.
+ * @optimization [OPT-S_0] Replaces variable bit shifts in PCR selection.
+ */
+const uint8_t SLB9670_BIT_MASK[8U] = {
+    0x01U, 0x02U, 0x04U, 0x08U, 0x10U, 0x20U, 0x40U, 0x80U
+};
 
 slb9670_status_t SLB9670_hardware_reset(const slb9670_context_t *ctx)
 {
@@ -61,6 +94,7 @@ slb9670_status_t SLB9670_init(slb9670_context_t *ctx,
     ctx->ops = *ops;
     ctx->user_ctx = user_ctx;
     ctx->locality = 0U;
+    ctx->loc_base = SLB9670_LOCALITY_BASE[0U];
 
     status = SLB9670_hardware_reset(ctx);
     if (status != SLB9670_OK)

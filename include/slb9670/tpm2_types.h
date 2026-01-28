@@ -257,6 +257,30 @@
 #define SLB9670_SHA512_DIGEST_SIZE         (64U)
 #define SLB9670_MAX_DIGEST_SIZE            (64U)
 #define SLB9670_PCR_SELECT_MAX             (3U)
+#define SLB9670_DIGEST_SIZE_TABLE_LEN      (14U)
+
+/**
+ * @brief        Direct algorithm-ID to digest-length lookup table (bytes).
+ * @details      Indexed directly by @c SLB9670_ALG_* constants (e.g.
+ *               @c SLB9670_DIGEST_SIZE[SLB9670_ALG_SHA256] == 32). Unsupported
+ *               or non-hash indices map to @c 0U.
+ * @optimization [OPT-S_0] Replaces switch-statement helper calls with a single
+ *               14-byte @c .rodata indexed byte load (zero call/branch overhead).
+ */
+extern const uint8_t SLB9670_DIGEST_SIZE[SLB9670_DIGEST_SIZE_TABLE_LEN];
+
+/**
+ * @brief        Bounds-safe lookup macro returning digest byte length for @p alg.
+ */
+#define SLB9670_DIGEST_SIZE_OF(alg) \
+        (((uint32_t) (alg) < SLB9670_DIGEST_SIZE_TABLE_LEN) ? (uint16_t) SLB9670_DIGEST_SIZE[(uint32_t) (alg)] : (uint16_t) 0U)
+
+/**
+ * @brief        Direct 3-bit index to single-bit byte mask lookup table.
+ * @optimization [OPT-S_0] Replaces variable bit shifts in PCR bitmap selection
+ *               with an 8-byte @c .rodata lookup.
+ */
+extern const uint8_t SLB9670_BIT_MASK[8U];
 /** @} */
 
 /**
