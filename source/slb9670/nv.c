@@ -44,15 +44,14 @@ slb9670_status_t SLB9670_nv_define_space(slb9670_context_t *ctx,
         return SLB9670_ERR_INVALID_ARG;
     }
 
-    pub_size = (uint16_t) (4U + 2U + 4U + 2U + pub_info->auth_policy.size + 2U);
+    pub_size = (uint16_t) (14U + pub_info->auth_policy.size);
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_DEFINE_SPACE);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_SESSIONS, SLB9670_CC_NV_DEFINE_SPACE);
     SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
     SLB9670_MARSHAL_put_auth(&cmd, auth);
     SLB9670_MARSHAL_put_tpm2b(&cmd, nv_auth, nv_auth_len);
 
-    /* TPM2B_NV_PUBLIC */
     SLB9670_MARSHAL_put_u16(&cmd, pub_size);
     SLB9670_MARSHAL_put_u32(&cmd, pub_info->nv_index);
     SLB9670_MARSHAL_put_u16(&cmd, pub_info->name_alg);
@@ -71,24 +70,7 @@ slb9670_status_t SLB9670_nv_undefine_space(slb9670_context_t *ctx,
                                            const uint32_t nv_index,
                                            const slb9670_auth_t *auth)
 {
-    slb9670_cursor_t cmd;
-    slb9670_status_t status;
-
-    if (ctx == NULL)
-    {
-        return SLB9670_ERR_NULL_PTR;
-    }
-
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_UNDEFINE_SPACE);
-    SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
-    SLB9670_MARSHAL_put_u32(&cmd, nv_index);
-    SLB9670_MARSHAL_put_auth(&cmd, auth);
-
-    status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
-    SLB9670_MARSHAL_cleanup(ctx);
-
-    return status;
+    return SLB9670_MARSHAL_exec_h2_auth(ctx, SLB9670_CC_NV_UNDEFINE_SPACE, auth_handle, nv_index, auth);
 }
 
 slb9670_status_t SLB9670_nv_write(slb9670_context_t *ctx,
@@ -107,8 +89,8 @@ slb9670_status_t SLB9670_nv_write(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_WRITE);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_SESSIONS, SLB9670_CC_NV_WRITE);
     SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
     SLB9670_MARSHAL_put_u32(&cmd, nv_index);
     SLB9670_MARSHAL_put_auth(&cmd, auth);
@@ -140,8 +122,8 @@ slb9670_status_t SLB9670_nv_read(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_READ);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_SESSIONS, SLB9670_CC_NV_READ);
     SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
     SLB9670_MARSHAL_put_u32(&cmd, nv_index);
     SLB9670_MARSHAL_put_auth(&cmd, auth);
@@ -174,8 +156,8 @@ slb9670_status_t SLB9670_nv_read_public(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_NV_READ_PUBLIC);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_NV_READ_PUBLIC);
     SLB9670_MARSHAL_put_u32(&cmd, nv_index);
 
     status = SLB9670_MARSHAL_execute(ctx, &cmd, &rsp);
@@ -193,10 +175,7 @@ slb9670_status_t SLB9670_nv_read_public(slb9670_context_t *ctx,
 
         if (name_out != NULL)
         {
-            SLB9670_MARSHAL_get_tpm2b(&rsp,
-                                      name_out->data,
-                                      SLB9670_MAX_DIGEST_SIZE,
-                                      &name_out->size);
+            SLB9670_MARSHAL_get_tpm2b(&rsp, name_out->data, SLB9670_MAX_DIGEST_SIZE, &name_out->size);
         }
         status = rsp.err;
     }
@@ -210,24 +189,7 @@ slb9670_status_t SLB9670_nv_increment(slb9670_context_t *ctx,
                                       const uint32_t nv_index,
                                       const slb9670_auth_t *auth)
 {
-    slb9670_cursor_t cmd;
-    slb9670_status_t status;
-
-    if (ctx == NULL)
-    {
-        return SLB9670_ERR_NULL_PTR;
-    }
-
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_INCREMENT);
-    SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
-    SLB9670_MARSHAL_put_u32(&cmd, nv_index);
-    SLB9670_MARSHAL_put_auth(&cmd, auth);
-
-    status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
-    SLB9670_MARSHAL_cleanup(ctx);
-
-    return status;
+    return SLB9670_MARSHAL_exec_h2_auth(ctx, SLB9670_CC_NV_INCREMENT, auth_handle, nv_index, auth);
 }
 
 slb9670_status_t SLB9670_nv_write_lock(slb9670_context_t *ctx,
@@ -235,24 +197,7 @@ slb9670_status_t SLB9670_nv_write_lock(slb9670_context_t *ctx,
                                        const uint32_t nv_index,
                                        const slb9670_auth_t *auth)
 {
-    slb9670_cursor_t cmd;
-    slb9670_status_t status;
-
-    if (ctx == NULL)
-    {
-        return SLB9670_ERR_NULL_PTR;
-    }
-
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_WRITE_LOCK);
-    SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
-    SLB9670_MARSHAL_put_u32(&cmd, nv_index);
-    SLB9670_MARSHAL_put_auth(&cmd, auth);
-
-    status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
-    SLB9670_MARSHAL_cleanup(ctx);
-
-    return status;
+    return SLB9670_MARSHAL_exec_h2_auth(ctx, SLB9670_CC_NV_WRITE_LOCK, auth_handle, nv_index, auth);
 }
 
 slb9670_status_t SLB9670_nv_read_lock(slb9670_context_t *ctx,
@@ -260,24 +205,7 @@ slb9670_status_t SLB9670_nv_read_lock(slb9670_context_t *ctx,
                                       const uint32_t nv_index,
                                       const slb9670_auth_t *auth)
 {
-    slb9670_cursor_t cmd;
-    slb9670_status_t status;
-
-    if (ctx == NULL)
-    {
-        return SLB9670_ERR_NULL_PTR;
-    }
-
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_SESSIONS, SLB9670_CC_NV_READ_LOCK);
-    SLB9670_MARSHAL_put_u32(&cmd, auth_handle);
-    SLB9670_MARSHAL_put_u32(&cmd, nv_index);
-    SLB9670_MARSHAL_put_auth(&cmd, auth);
-
-    status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
-    SLB9670_MARSHAL_cleanup(ctx);
-
-    return status;
+    return SLB9670_MARSHAL_exec_h2_auth(ctx, SLB9670_CC_NV_READ_LOCK, auth_handle, nv_index, auth);
 }
 
 #endif /* SLB9670_ENABLE_NV_DEF */

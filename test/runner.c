@@ -61,6 +61,23 @@ static void test_auxiliary(void)
     TEST_ASSERT(SLB9670_AUX_MEMORY_compare_ct(secret, zero, 16U) != 0U, "compare_ct mismatch");
     SLB9670_AUX_MEMORY_zeroize(secret, 16U);
     TEST_ASSERT(SLB9670_AUX_MEMORY_compare_ct(secret, zero, 16U) == 0U, "zeroize cleared buffer");
+
+    /* Verify O(1) .rodata LUT arrays */
+    TEST_ASSERT(SLB9670_DIGEST_SIZE[SLB9670_ALG_SHA1] == 20U, "LUT SHA1 digest size");
+    TEST_ASSERT(SLB9670_DIGEST_SIZE[SLB9670_ALG_SHA256] == 32U, "LUT SHA256 digest size");
+    TEST_ASSERT(SLB9670_DIGEST_SIZE[SLB9670_ALG_SHA384] == 48U, "LUT SHA384 digest size");
+    TEST_ASSERT(SLB9670_DIGEST_SIZE[SLB9670_ALG_SHA512] == 64U, "LUT SHA512 digest size");
+    TEST_ASSERT(SLB9670_DIGEST_SIZE_OF(SLB9670_ALG_NULL) == 0U, "LUT out-of-range returns 0");
+    TEST_ASSERT(SLB9670_LOCALITY_BASE[0U] == 0x00D40000UL, "LUT locality 0 base");
+    TEST_ASSERT(SLB9670_LOCALITY_BASE[4U] == 0x00D44000UL, "LUT locality 4 base");
+    TEST_ASSERT(SLB9670_BIT_MASK[7U] == 0x80U, "LUT bit mask 7");
+
+    /* Unaligned memory copy + volatile zeroize test */
+    SLB9670_AUX_MEMORY_set(secret, 0x5AU, 16U);
+    SLB9670_AUX_MEMORY_copy(&zero[1U], &secret[1U], 13U);
+    TEST_ASSERT(SLB9670_AUX_MEMORY_compare_ct(&zero[1U], &secret[1U], 13U) == 0U, "unaligned copy + compare_ct");
+    SLB9670_AUX_MEMORY_zeroize(&zero[1U], 13U);
+    TEST_ASSERT((zero[1U] == 0U) && (zero[13U] == 0U), "unaligned zeroize cleared slice");
 }
 
 static void test_spi_and_tis(void)

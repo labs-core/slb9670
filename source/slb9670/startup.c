@@ -18,50 +18,19 @@
  */
 
 #include "slb9670/startup.h"
-#include "auxiliary/memory.h"
 #include "define.h"
 #include "marshal.h"
 
 slb9670_status_t SLB9670_startup(slb9670_context_t *ctx,
                                  const uint16_t startup_type)
 {
-    slb9670_cursor_t cmd;
-    slb9670_status_t status;
-
-    if (ctx == NULL)
-    {
-        return SLB9670_ERR_NULL_PTR;
-    }
-
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_STARTUP);
-    SLB9670_MARSHAL_put_u16(&cmd, startup_type);
-
-    status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
-    SLB9670_MARSHAL_cleanup(ctx);
-
-    return status;
+    return SLB9670_MARSHAL_exec_no_sess_u16(ctx, SLB9670_CC_STARTUP, startup_type);
 }
 
 slb9670_status_t SLB9670_shutdown(slb9670_context_t *ctx,
                                   const uint16_t shutdown_type)
 {
-    slb9670_cursor_t cmd;
-    slb9670_status_t status;
-
-    if (ctx == NULL)
-    {
-        return SLB9670_ERR_NULL_PTR;
-    }
-
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_SHUTDOWN);
-    SLB9670_MARSHAL_put_u16(&cmd, shutdown_type);
-
-    status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
-    SLB9670_MARSHAL_cleanup(ctx);
-
-    return status;
+    return SLB9670_MARSHAL_exec_no_sess_u16(ctx, SLB9670_CC_SHUTDOWN, shutdown_type);
 }
 
 slb9670_status_t SLB9670_self_test(slb9670_context_t *ctx,
@@ -75,8 +44,8 @@ slb9670_status_t SLB9670_self_test(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_SELF_TEST);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_SELF_TEST);
     SLB9670_MARSHAL_put_u8(&cmd, (full_test != 0U) ? 1U : 0U);
 
     status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
@@ -108,8 +77,8 @@ slb9670_status_t SLB9670_incremental_self_test(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_INCREMENTAL_SELF_TEST);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_INCREMENTAL_SELF_TEST);
     SLB9670_MARSHAL_put_u32(&cmd, alg_count);
     for (idx = 0U; idx < alg_count; ++idx)
     {
@@ -154,8 +123,8 @@ slb9670_status_t SLB9670_get_test_result(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_GET_TEST_RESULT);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_GET_TEST_RESULT);
 
     status = SLB9670_MARSHAL_execute(ctx, &cmd, &rsp);
     if (status == SLB9670_OK)
@@ -189,8 +158,8 @@ slb9670_status_t SLB9670_get_capability(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_GET_CAPABILITY);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_GET_CAPABILITY);
     SLB9670_MARSHAL_put_u32(&cmd, capability);
     SLB9670_MARSHAL_put_u32(&cmd, property);
     SLB9670_MARSHAL_put_u32(&cmd, prop_count);
@@ -203,7 +172,7 @@ slb9670_status_t SLB9670_get_capability(slb9670_context_t *ctx,
         {
             *more_data = more;
         }
-        payload_len = rsp.capacity - rsp.offset;
+        payload_len = SLB9670_MARSHAL_remaining(&rsp);
         if (payload_len > cap_data_cap)
         {
             status = SLB9670_ERR_BUFFER_SMALL;
@@ -227,7 +196,6 @@ slb9670_status_t SLB9670_get_tpm_property(slb9670_context_t *ctx,
     uint8_t raw[16U];
     uint32_t raw_len = 0U;
     slb9670_status_t status;
-    uint32_t prop_count;
 
     if ((ctx == NULL) || (value_out == NULL))
     {
@@ -247,14 +215,7 @@ slb9670_status_t SLB9670_get_tpm_property(slb9670_context_t *ctx,
         return status;
     }
 
-    /* TPMS_CAPABILITY_DATA: [0..3] capability, [4..7] count, [8..11] prop, [12..15] value */
-    if (raw_len < 16U)
-    {
-        return SLB9670_ERR_PROTOCOL;
-    }
-
-    prop_count = SLB9670_AUX_ENDIAN_load_be32(&raw[4U]);
-    if (prop_count < 1U)
+    if ((raw_len < 16U) || (SLB9670_AUX_ENDIAN_load_be32(&raw[4U]) < 1U))
     {
         return SLB9670_ERR_PROTOCOL;
     }
@@ -275,8 +236,8 @@ slb9670_status_t SLB9670_read_clock(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_READ_CLOCK);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_READ_CLOCK);
 
     status = SLB9670_MARSHAL_execute(ctx, &cmd, &rsp);
     if (status == SLB9670_OK)
@@ -300,7 +261,7 @@ slb9670_status_t SLB9670_get_random(slb9670_context_t *ctx,
     slb9670_cursor_t cmd;
     slb9670_cursor_t rsp;
     slb9670_status_t status = SLB9670_OK;
-    uint32_t offset = 0U;
+    register uint32_t offset = 0U;
     uint16_t req;
     uint16_t got = 0U;
 
@@ -309,18 +270,13 @@ slb9670_status_t SLB9670_get_random(slb9670_context_t *ctx,
         return SLB9670_ERR_NULL_PTR;
     }
 
-    if (length == 0U)
-    {
-        return SLB9670_OK;
-    }
-
     while (offset < length)
     {
         uint32_t rem = length - offset;
         req = (rem > 48U) ? 48U : (uint16_t) rem;
 
-        SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                                 SLB9670_ST_NO_SESSIONS, SLB9670_CC_GET_RANDOM);
+        SLB9670_MARSHAL_begin(ctx, &cmd,
+                              SLB9670_ST_NO_SESSIONS, SLB9670_CC_GET_RANDOM);
         SLB9670_MARSHAL_put_u16(&cmd, req);
 
         status = SLB9670_MARSHAL_execute(ctx, &cmd, &rsp);
@@ -365,8 +321,8 @@ slb9670_status_t SLB9670_stir_random(slb9670_context_t *ctx,
         return SLB9670_ERR_INVALID_ARG;
     }
 
-    SLB9670_MARSHAL_init_cmd(&cmd, ctx->cmd_buf, SLB9670_CMD_BUF_SIZE_DEF,
-                             SLB9670_ST_NO_SESSIONS, SLB9670_CC_STIR_RANDOM);
+    SLB9670_MARSHAL_begin(ctx, &cmd,
+                          SLB9670_ST_NO_SESSIONS, SLB9670_CC_STIR_RANDOM);
     SLB9670_MARSHAL_put_tpm2b(&cmd, data, length);
 
     status = SLB9670_MARSHAL_execute(ctx, &cmd, NULL);
