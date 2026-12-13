@@ -30,9 +30,9 @@ Primary CMake targets:
 
 - `cmake --build build` — builds `libslb9670` and `test_runner`.
 - `ctest --test-dir build --output-on-failure` — runs the mock SLB 9670 unit test suite.
-- `cmake --build build --target cppcheck` — runs static analysis on `source/` (UNVERIFIED).
+- `cmake --build build --target cppcheck` — runs static analysis on `source/`.
 - `cmake --build build --target docs` — generates Doxygen documentation.
-- `cmake --build build --target uncrustify` — formats `source/` and `include/` (UNVERIFIED).
+- `cmake --build build --target uncrustify` — formats `source/` and `include/`.
 
 Minimal host verification example:
 
