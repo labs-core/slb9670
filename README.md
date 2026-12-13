@@ -1,5 +1,9 @@
 # SLB9670
 
+[![CI](https://github.com/labs-core/slb9670/actions/workflows/ci.yml/badge.svg)](https://github.com/labs-core/slb9670/actions/workflows/ci.yml)
+![Standard](https://img.shields.io/badge/C-C11%20freestanding-blue)
+![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-green)
+
 Freestanding C11 SPI driver for the Infineon OPTIGA TPM SLB 9670 (TPM 2.0 over TCG PC Client PTP SPI).
 
 ## Purpose

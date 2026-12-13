@@ -122,9 +122,10 @@ void SLB9670_AUX_MEMORY_zeroize(void *destination,
                                 const uint32_t length)
 {
     register uint32_t rem = length;
-    SLB9670_ATTR_VOLATILE uint8_t *ptr = (SLB9670_ATTR_VOLATILE uint8_t *) destination;
+    uint8_t *raw = (uint8_t *) destination;
+    SLB9670_ATTR_VOLATILE uint8_t *ptr = (SLB9670_ATTR_VOLATILE uint8_t *) raw;
 
-    if ((ptr == NULL) || (rem == 0U))
+    if ((raw == NULL) || (rem == 0U))
     {
         return;
     }
@@ -135,16 +136,17 @@ void SLB9670_AUX_MEMORY_zeroize(void *destination,
      *               unrolled stride; prevents dead-store elimination per
      *               FIPS 140-3 Section 9.7 while reducing bus writes 4x.
      */
-    while ((rem > 0U) && ((((uintptr_t) ptr) & 3U) != 0U))
+    while ((rem > 0U) && ((((uintptr_t) raw) & 3U) != 0U))
     {
         *ptr++ = 0U;
+        ++raw;
         --rem;
     }
 
     if (rem >= 4U)
     {
         SLB9670_ATTR_VOLATILE uint32_t *dw =
-            (SLB9670_ATTR_VOLATILE uint32_t *) __builtin_assume_aligned(ptr, sizeof(uint32_t));
+            (SLB9670_ATTR_VOLATILE uint32_t *) __builtin_assume_aligned(raw, sizeof(uint32_t));
 
         while (rem >= 16U)
         {

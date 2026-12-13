@@ -3,7 +3,9 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-set(CMAKE_C_COMPILER clang)
+if(NOT DEFINED CMAKE_C_COMPILER AND NOT DEFINED ENV{CC})
+    set(CMAKE_C_COMPILER clang)
+endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(SLB9670
@@ -20,7 +22,7 @@ set(SOURCE_DIR  ${CMAKE_SOURCE_DIR}/source)
 set(INCLUDE_DIR ${CMAKE_SOURCE_DIR}/include)
 set(TEST_DIR    ${CMAKE_SOURCE_DIR}/test)
 
-set(PROJECT_WARNINGS
+set(PROJECT_COMMON_WARNINGS
     -Wall
     -Wextra
     -Werror
@@ -37,10 +39,8 @@ set(PROJECT_WARNINGS
     -Wimplicit-fallthrough
     -Wmissing-declarations
     -Wmissing-prototypes
-    -Wmissing-variable-declarations
     -Wnull-dereference
     -Wpointer-arith
-    -Wreserved-identifier
     -Wsign-compare
     -Wstrict-aliasing
     -Wstrict-overflow=2
@@ -53,24 +53,47 @@ set(PROJECT_WARNINGS
     -Wunused-variable
     -Wvla
     -Wfloat-equal
-    -Wcomma
-    -Wassign-enum
-    -Wshadow-all
-    -Wunreachable-code-aggressive
-    -Wunreachable-code
     -Wcast-function-type
-    -Wmissing-noreturn
     -Wold-style-definition
-    -Wdisabled-macro-expansion
-    -Wextra-semi
-    -Wnewline-eof
-    -Wshift-sign-overflow
-    -Wloop-analysis
+)
+
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    set(PROJECT_COMPILER_WARNINGS
+        -Wmissing-variable-declarations
+        -Wreserved-identifier
+        -Wcomma
+        -Wassign-enum
+        -Wshadow-all
+        -Wunreachable-code-aggressive
+        -Wunreachable-code
+        -Wmissing-noreturn
+        -Wdisabled-macro-expansion
+        -Wextra-semi
+        -Wnewline-eof
+        -Wshift-sign-overflow
+        -Wloop-analysis
+    )
+    set(PROJECT_COMPILER_FLAGS
+        -fno-gnu-keywords
+    )
+else()
+    set(PROJECT_COMPILER_WARNINGS
+        -Wshadow
+        -Wlogical-op
+        -Wduplicated-cond
+        -Wduplicated-branches
+    )
+    set(PROJECT_COMPILER_FLAGS "")
+endif()
+
+set(PROJECT_WARNINGS
+    ${PROJECT_COMMON_WARNINGS}
+    ${PROJECT_COMPILER_WARNINGS}
 )
 
 set(PROJECT_COMPILE_OPTIONS
     -std=c11
-    -fno-gnu-keywords
+    ${PROJECT_COMPILER_FLAGS}
     -fsigned-char
     -fno-short-enums
     -fno-strict-aliasing
