@@ -18,17 +18,53 @@ permissions:
 
 jobs:
   build-and-test:
+    name: Build, test, cppcheck, and docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build cppcheck doxygen
+      - name: Configure and build (Clang freestanding)
+        run: |
+          cmake -B build -G Ninja -DCMAKE_C_COMPILER=clang
+          cmake --build build
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Report freestanding library size
+        run: size build/libslb9670.a
+      - name: Run cppcheck (advisory)
+        continue-on-error: true
+        run: cmake --build build --target cppcheck
+      - name: Build documentation
+        run: cmake --build build --target docs
+
+  freestanding-matrix:
     name: ${{ matrix.compiler }} (${{ matrix.mode }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        compiler: [clang, gcc]
-        mode: [speed, memory]
         include:
-          - mode: speed
+          - compiler: clang
+            mode: memory
+            extra_flags: >-
+              -DSLB9670_CUSTOM_CONFIG_DEF
+              -DSLB9670_OPTIMIZATION_MEMORY_DEF
+              -DSLB9670_ZEROIZE_BUFFERS_DEF
+              -DSLB9670_ENABLE_PCR_DEF
+              -DSLB9670_ENABLE_CRYPTO_DEF
+              -DSLB9670_ENABLE_NV_DEF
+              -DSLB9670_ENABLE_HIERARCHY_DEF
+              -DSLB9670_ENABLE_OBJECT_DEF
+              -DSLB9670_VERIFY_DID_VID_DEF
+              -Os
+          - compiler: gcc
+            mode: speed
             extra_flags: ""
-          - mode: memory
+          - compiler: gcc
+            mode: memory
             extra_flags: >-
               -DSLB9670_CUSTOM_CONFIG_DEF
               -DSLB9670_OPTIMIZATION_MEMORY_DEF
@@ -45,7 +81,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang gcc cmake ninja-build cppcheck doxygen
+          sudo apt-get install -y clang gcc cmake ninja-build
       - name: Configure and build (${{ matrix.compiler }}, ${{ matrix.mode }})
         env:
           CC: ${{ matrix.compiler }}
@@ -58,10 +94,3 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Report freestanding library size
         run: size build/libslb9670.a
-      - name: Run cppcheck (advisory)
-        if: matrix.compiler == 'clang' && matrix.mode == 'speed'
-        continue-on-error: true
-        run: cmake --build build --target cppcheck
-      - name: Build documentation
-        if: matrix.compiler == 'clang' && matrix.mode == 'speed'
-        run: cmake --build build --target docs
