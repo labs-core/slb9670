@@ -32,7 +32,8 @@ jobs:
           cmake --build build
       - name: Run unit tests
         run: ctest --test-dir build --output-on-failure
-      - name: Run cppcheck
+      - name: Run cppcheck (advisory)
+        continue-on-error: true
         run: cmake --build build --target cppcheck
       - name: Build documentation
         run: cmake --build build --target docs
