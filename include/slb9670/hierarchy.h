@@ -9,13 +9,13 @@
  *
  * @see       TCG TPM 2.0 Library Specification Part 3 Sections 24 & 25
  *
- * @copyright (C) Core Labs
+ * @copyright (C) 2026 Manoel Augusto de Souza Serafim - Core Labs
  *            All rights reserved.
  *
  * @author    Manoel Serafim
  * @email     manoel.serafim@proton.me
  * @github    https://github.com/manoel-serafim
- * SPDX-License-Identifier: GPL-3.0
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #ifndef SLB9670_HIERARCHY_H_
 #define SLB9670_HIERARCHY_H_

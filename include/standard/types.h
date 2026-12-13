@@ -8,13 +8,13 @@
  *            @c SLB9670_EXTERNAL_TYPES_DEF prior to including this header to
  *            supply their own fixed-width typedefs without symbol redefinition.
  *
- * @copyright (C) Core Labs
+ * @copyright (C) 2026 Manoel Augusto de Souza Serafim - Core Labs
  *            All rights reserved.
  *
  * @author    Manoel Serafim
  * @email     manoel.serafim@proton.me
  * @github    https://github.com/manoel-serafim
- * SPDX-License-Identifier: GPL-3.0
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #ifndef SLB9670_STD_TYPES_H_
 #define SLB9670_STD_TYPES_H_

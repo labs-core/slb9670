@@ -1,34 +1,61 @@
 # SLB9670
 
-Bare-metal C11 SPI driver for the Infineon OPTIGA TPM SLB 9670 (TPM 2.0 over TCG PC Client PTP SPI).
+Freestanding C11 SPI driver for the Infineon OPTIGA TPM SLB 9670 (TPM 2.0 over TCG PC Client PTP SPI).
 
-Designed for mission-critical and safety-critical embedded systems with zero dynamic memory allocation, zero C standard library dependencies, explicit endianness marshaling, and a portable hardware-abstraction callback interface suitable for direct embedding in bare-metal firmware projects such as `celer`, `nil`, and `radix`.
+## Purpose
 
-## Architecture
+Implements the TCG PC Client PTP SPI transport layer, TIS FIFO state machine (localities 0 to 4), and TPM 2.0 command marshaling for lifecycle, PCR, cryptographic, NV storage, hierarchy, and object operations without dynamic allocation or C standard library dependencies. Platform SPI transfer, chip-select, microsecond delay, and optional reset callbacks are supplied via `slb9670_spi_ops_t` for direct embedding in bare-metal firmware. Hardware verification requires an SPI Mode 0 (CPOL=0, CPHA=0, MSB-first) bus connected to an SLB 9670; host builds execute against the included protocol emulator.
 
-- `include/` — Public headers following the VERUM portability model (`define.h`, `macro.h`, `standard/types.h`, `auxiliary/`, `slb9670/`).
-- `source/` — Freestanding C11 implementation (`auxiliary/`, `slb9670/`).
-- `test/` — Host-side unit tests backed by a protocol-accurate SPI PTP / TPM 2.0 SLB 9670 emulator.
+## Installation
 
-## Features
+Required tools for the host library and test build:
 
-- **SPI PTP Transport**: Full 4-byte PTP header framing, MISO bit-0 wait-state flow control, 1..64 byte burst transfers, and register read/write primitives.
-- **TIS FIFO Layer**: Locality 0–4 acquisition/relinquish/seize, `TPM_STS` state machine, burst-count chunked FIFO transmit/receive, command cancellation, response retry, and DID/VID/RID probing.
-- **TPM 2.0 Command Suite**:
-  - Lifecycle & Info: `Startup`, `Shutdown`, `SelfTest`, `IncrementalSelfTest`, `GetTestResult`, `GetCapability`, `ReadClock`, `GetRandom`, `StirRandom`.
-  - PCR Operations: `PCR_Extend`, `PCR_Read`, `PCR_Reset`, `PCR_Event`, `PCR_Allocate`.
-  - Cryptography: `Hash`, `HashSequenceStart`, `SequenceUpdate`, `SequenceComplete`, `HMAC`, `Sign`, `VerifySignature`, `EncryptDecrypt2`, `RSA_Encrypt`, `RSA_Decrypt`, `ECDH_KeyGen`.
-  - NV Storage: `NV_DefineSpace`, `NV_UndefineSpace`, `NV_Write`, `NV_Read`, `NV_ReadPublic`, `NV_Increment`, `NV_WriteLock`, `NV_ReadLock`.
-  - Hierarchy & Lockout: `HierarchyControl`, `Clear`, `ClearControl`, `HierarchyChangeAuth`, `DictionaryAttackLockReset`, `DictionaryAttackParameters`, `ChangePPS`, `ChangeEPS`.
-  - Objects & Sessions: `CreatePrimary`, `Create`, `Load`, `LoadExternal`, `ReadPublic`, `FlushContext`, `EvictControl`, `Unseal`, `ContextSave`, `ContextLoad`, `StartAuthSession`, `PolicyPCR`, `PolicyGetDigest`.
+- CMake >= 3.25
+- Clang (C11, `-ffreestanding` for `libslb9670`)
+- Ninja (or another CMake generator)
+- Optional: `cppcheck`, `doxygen`, `uncrustify`
 
-## Embedding
+Build the static library and host test binary:
 
-1. Add `include/` to your project's include search path.
-2. Compile all `.c` files under `source/` (no libc required; `-ffreestanding` compatible).
-3. Populate `slb9670_spi_ops_t` with your platform's SPI transfer, chip-select, microsecond delay, and optional reset-pin callbacks.
-4. Call `SLB9670_init(&ctx, &ops, user_ctx)` followed by `SLB9670_startup(&ctx, SLB9670_SU_CLEAR)`.
+```sh
+cmake -B build -G Ninja
+cmake --build build
+```
+
+To embed directly in bare-metal firmware without CMake, add `include/` to the compiler include path and compile all `.c` files under `source/` with `-std=c11 -ffreestanding`.
+
+## Usage
+
+Primary CMake targets:
+
+- `cmake --build build` — builds `libslb9670` and `test_runner`.
+- `ctest --test-dir build --output-on-failure` — runs the mock SLB 9670 unit test suite.
+- `cmake --build build --target cppcheck` — runs static analysis on `source/` (UNVERIFIED).
+- `cmake --build build --target docs` — generates Doxygen documentation.
+- `cmake --build build --target uncrustify` — formats `source/` and `include/` (UNVERIFIED).
+
+Minimal host verification example:
+
+```sh
+./build/test_runner
+```
+
+Expected output:
+
+```text
+SLB9670 unit tests: 94 passed, 0 failed
+```
+
+For firmware integration, populate `slb9670_spi_ops_t`, initialize with `SLB9670_init(&ctx, &ops, user_ctx)`, execute `SLB9670_startup(&ctx, SLB9670_SU_CLEAR)`, and release with `SLB9670_deinit(&ctx)`.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. All contributions require acceptance of the [Core Labs Contributor License Agreement](https://core.onl/cla/).
 
 ## License
 
-GPL-3.0 — see [LICENSE](LICENSE).
+GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`).
+
+Copyright (C) 2026 Manoel Augusto de Souza Serafim - Core Labs.
+
+See [LICENSE](LICENSE) for the full license text.

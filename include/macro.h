@@ -5,13 +5,13 @@
  *            noreturn, volatile semantics, and compile-time parameter
  *            discard across GCC and Clang toolchains.
  *
- * @copyright (C) Core Labs
+ * @copyright (C) 2026 Manoel Augusto de Souza Serafim - Core Labs
  *            All rights reserved.
  *
  * @author    Manoel Serafim
  * @email     manoel.serafim@proton.me
  * @github    https://github.com/manoel-serafim
- * SPDX-License-Identifier: GPL-3.0
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #ifndef SLB9670_MACRO_H_
 #define SLB9670_MACRO_H_
